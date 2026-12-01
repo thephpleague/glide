@@ -105,7 +105,7 @@ class Encoder
      */
     public function getFormat(ImageInterface $image): string
     {
-        $fm = (string) $this->getParam('fm');
+        $fm = strtolower((string) $this->getParam('fm'));
         if ($fm) {
             if (!array_key_exists($fm, static::supportedFormats())) {
                 throw new \InvalidArgumentException("Invalid format provided: {$fm}");
