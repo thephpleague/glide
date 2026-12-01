@@ -138,6 +138,13 @@ class EncoderTest extends TestCase
         $this->assertSame('jxl', $this->encoder->setParams(['fm' => 'jxl'])->getFormat($this->getImageByMimeType('image/jpeg')));
     }
 
+    public function testGetFormatIsCaseInsensitive(): void
+    {
+        $this->assertSame('png', $this->encoder->setParams(['fm' => 'PNG'])->getFormat($this->getImageByMimeType('image/jpeg')));
+        $this->assertSame('jpg', $this->encoder->setParams(['fm' => 'JPG'])->getFormat($this->getImageByMimeType('image/png')));
+        $this->assertSame('webp', $this->encoder->setParams(['fm' => 'WebP'])->getFormat($this->getImageByMimeType('image/jpeg')));
+    }
+
     public function testGetFormatThrowsExceptionForInvalidFormat(): void
     {
         $this->expectException(\InvalidArgumentException::class);
