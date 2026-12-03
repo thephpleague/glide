@@ -22,6 +22,20 @@ class ColorTest extends TestCase
         $this->assertSame('rgba(0, 0, 0, 0.5)', $color->formatted());
     }
 
+    public function testThreeDigitColorCodeExpandsEveryDigit()
+    {
+        $color = new Color('f00');
+
+        $this->assertSame('rgba(255, 0, 0, 1)', $color->formatted());
+    }
+
+    public function testFourDigitColorCodeExpandsEveryDigit()
+    {
+        $color = new Color('5f00');
+
+        $this->assertSame('rgba(255, 0, 0, 0.5)', $color->formatted());
+    }
+
     public function testSixDigitColorCode()
     {
         $color = new Color('000000');
