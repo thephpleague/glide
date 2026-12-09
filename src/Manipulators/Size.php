@@ -112,7 +112,7 @@ class Size extends BaseManipulator
             return $fit;
         }
 
-        if (preg_match('/^(crop|cover)(-top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right?)*$/', $fit)) {
+        if (preg_match('/^(crop|cover)(-top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right)?$/', $fit)) {
             return 'cover';
         }
 
