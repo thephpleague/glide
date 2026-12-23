@@ -54,6 +54,14 @@ class UrlBuilderTest extends TestCase
         );
     }
 
+    public function testSetBaseUrlReplacesProtocolRelativeDomain()
+    {
+        $urlBuilder = new UrlBuilder('//example.com');
+        $urlBuilder->setBaseUrl('https://example.org');
+
+        $this->assertEquals('https://example.org/image.jpg', $urlBuilder->getUrl('image.jpg'));
+    }
+
     public function testGetUrlWithToken()
     {
         $urlBuilder = new UrlBuilder('http://example.com', new Signature('example-sign-key'));
