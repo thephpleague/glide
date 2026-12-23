@@ -41,7 +41,7 @@ class Pixelate extends BaseManipulator
         $pixel = $this->getParam('pixel');
 
         if (!is_numeric($pixel)
-            || $pixel < 0
+            || (int) $pixel < 1
             || $pixel > 1000
         ) {
             return null;
