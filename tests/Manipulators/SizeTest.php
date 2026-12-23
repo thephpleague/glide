@@ -110,6 +110,7 @@ class SizeTest extends TestCase
         $this->assertSame([25, 75, 2.0], $this->manipulator->setParams(['fit' => 'crop-25-75-2'])->getCrop());
         $this->assertSame([25, 75, 100.0], $this->manipulator->setParams(['fit' => 'crop-25-75-100'])->getCrop());
         $this->assertSame([50, 50, 1.0], $this->manipulator->setParams(['fit' => 'crop-25-75-101'])->getCrop());
+        $this->assertSame([50, 50, 1.0], $this->manipulator->setParams(['fit' => 'crop-25-75-0'])->getCrop());
         $this->assertSame([50, 50, 1.0], $this->manipulator->setParams(['fit' => 'invalid'])->getCrop());
     }
 
@@ -117,8 +118,18 @@ class SizeTest extends TestCase
     {
         $this->assertSame(1.0, $this->manipulator->setParams(['dpr' => 'invalid'])->getDpr());
         $this->assertSame(1.0, $this->manipulator->setParams(['dpr' => '-1'])->getDpr());
+        $this->assertSame(1.0, $this->manipulator->setParams(['dpr' => '0'])->getDpr());
         $this->assertSame(1.0, $this->manipulator->setParams(['dpr' => '9'])->getDpr());
         $this->assertSame(2.0, $this->manipulator->setParams(['dpr' => '2'])->getDpr());
+    }
+
+    public function testResolvedSizeIsNeverEmpty(): void
+    {
+        $this->assertSame([1, 1], $this->manipulator->applyDpr(100, 50, 0.001));
+
+        $this->manipulator->setMaxImageSize(100);
+        $this->assertSame([1, 100], $this->manipulator->limitImageSize(1, 1000000));
+        $this->assertSame([100, 1], $this->manipulator->limitImageSize(1000000, 1));
     }
 
     public function testGetRequiredSourceEdge(): void
@@ -129,7 +140,7 @@ class SizeTest extends TestCase
         $this->assertSame(800, $this->manipulator->setParams(['w' => '400', 'dpr' => '2'])->getRequiredSourceEdge());
         $this->assertSame(600, $this->manipulator->setParams(['w' => '200', 'h' => '300', 'fit' => 'crop-50-50-2'])->getRequiredSourceEdge());
         $this->assertSame(300, $this->manipulator->setParams(['w' => '200', 'h' => '300', 'fit' => 'crop-50-50-0.5'])->getRequiredSourceEdge());
-        $this->assertNull($this->manipulator->setParams(['w' => '400', 'dpr' => '0'])->getRequiredSourceEdge());
+        $this->assertSame(400, $this->manipulator->setParams(['w' => '400', 'dpr' => '0'])->getRequiredSourceEdge());
     }
 
     public function testResolveMissingDimensions(): void
