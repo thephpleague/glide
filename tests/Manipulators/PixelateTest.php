@@ -45,6 +45,9 @@ class PixelateTest extends TestCase
         $this->assertSame(null, $this->manipulator->setParams(['pixel' => null])->getPixelate());
         $this->assertSame(null, $this->manipulator->setParams(['pixel' => 'a'])->getPixelate());
         $this->assertSame(null, $this->manipulator->setParams(['pixel' => '-1'])->getPixelate());
+        $this->assertSame(null, $this->manipulator->setParams(['pixel' => '0'])->getPixelate());
+        $this->assertSame(null, $this->manipulator->setParams(['pixel' => '0.5'])->getPixelate());
+        $this->assertSame(1, $this->manipulator->setParams(['pixel' => '1'])->getPixelate());
         $this->assertSame(null, $this->manipulator->setParams(['pixel' => '1001'])->getPixelate());
     }
 }
