@@ -46,4 +46,37 @@ class PsrResponseFactoryTest extends TestCase
             $factory->create($cache, 'image.jpg'),
         );
     }
+
+    public function testExpiresHeaderIsInGmt()
+    {
+        $headers = [];
+
+        $response = \Mockery::mock(ResponseInterface::class);
+        $response->shouldReceive('withBody')->andReturnSelf();
+        $response->shouldReceive('withHeader')->andReturnUsing(
+            function (string $name, string $value) use ($response, &$headers) {
+                $headers[$name] = $value;
+
+                return $response;
+            },
+        );
+
+        $cache = \Mockery::mock('League\Flysystem\FilesystemOperator', [
+            'mimeType' => 'image/jpeg',
+            'fileSize' => 0,
+            'readStream' => \Mockery::mock('Psr\Http\Message\StreamInterface'),
+        ]);
+
+        $timezone = date_default_timezone_get();
+        date_default_timezone_set('America/New_York');
+
+        try {
+            (new PsrResponseFactory($response, fn($stream) => $stream))->create($cache, 'image.jpg');
+            $expected = strtotime('+1 year');
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+
+        $this->assertEqualsWithDelta($expected, strtotime($headers['Expires']), 5);
+    }
 }
