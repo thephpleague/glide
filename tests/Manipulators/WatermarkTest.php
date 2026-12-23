@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace League\Glide\Manipulators;
 
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Interfaces\DriverInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use League\Flysystem\FilesystemOperator;
 use League\Glide\Filesystem\FilesystemException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
@@ -194,8 +196,46 @@ class WatermarkTest extends TestCase
         $this->assertSame('crop-bottom-left', $this->manipulator->setParams(['markfit' => 'crop-bottom-left'])->getFit());
         $this->assertSame('crop-bottom', $this->manipulator->setParams(['markfit' => 'crop-bottom'])->getFit());
         $this->assertSame('crop-bottom-right', $this->manipulator->setParams(['markfit' => 'crop-bottom-right'])->getFit());
+        $this->assertSame('fill', $this->manipulator->setParams(['markfit' => 'fill'])->getFit());
+        $this->assertSame('cover', $this->manipulator->setParams(['markfit' => 'cover'])->getFit());
+        $this->assertSame('cover-top-left', $this->manipulator->setParams(['markfit' => 'cover-top-left'])->getFit());
+        $this->assertSame('crop-25-75', $this->manipulator->setParams(['markfit' => 'crop-25-75'])->getFit());
+        $this->assertSame('crop-25-75-1.5', $this->manipulator->setParams(['markfit' => 'crop-25-75-1.5'])->getFit());
+        $this->assertSame(null, $this->manipulator->setParams(['markfit' => 'crop-25'])->getFit());
+        $this->assertSame(null, $this->manipulator->setParams(['markfit' => 'crop-25-75-0'])->getFit());
         $this->assertSame(null, $this->manipulator->setParams(['markfit' => null])->getFit());
         $this->assertSame(null, $this->manipulator->setParams(['markfit' => 'invalid'])->getFit());
+    }
+
+    #[DataProvider('documentedFits')]
+    public function testDocumentedFitsProduceTheRequestedSize(string $fit)
+    {
+        $driver = new GdDriver();
+        $mark = (string) $driver->createImage(40, 20)->fill('f00')->encodeUsingFileExtension('png');
+
+        $this->manipulator->setWatermarks(\Mockery::mock(FilesystemOperator::class, [
+            'fileExists' => true,
+            'read' => $mark,
+        ]));
+
+        $image = \Mockery::mock(ImageInterface::class);
+        $image->shouldReceive('driver')->andReturn($driver);
+        $image->shouldReceive('insert')
+            ->withArgs(fn(ImageInterface $watermark) => [$watermark->width(), $watermark->height()] === [100, 100])
+            ->once()
+            ->andReturnSelf();
+
+        $this->assertSame($image, $this->manipulator->setParams([
+            'mark' => 'mark.png',
+            'markw' => '100',
+            'markh' => '100',
+            'markfit' => $fit,
+        ])->run($image));
+    }
+
+    public static function documentedFits(): array
+    {
+        return [['fill'], ['stretch'], ['cover'], ['cover-left'], ['crop-25-75']];
     }
 
     public function testGetPosition()
