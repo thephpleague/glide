@@ -42,9 +42,10 @@ class UrlBuilder
      */
     public function setBaseUrl(string $baseUrl): void
     {
-        if (substr($baseUrl, 0, 2) === '//') {
+        $this->isRelativeDomain = str_starts_with($baseUrl, '//');
+
+        if ($this->isRelativeDomain) {
             $baseUrl = 'http:' . $baseUrl;
-            $this->isRelativeDomain = true;
         }
 
         $this->baseUrl = rtrim($baseUrl, '/');
