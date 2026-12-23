@@ -250,6 +250,30 @@ class WatermarkTest extends TestCase
         $this->assertInstanceOf(ImageInterface::class, $result);
     }
 
+    public function testRunIgnoresOffsetsWhenCentered()
+    {
+        $watermarkImage = \Mockery::mock(ImageInterface::class, ['width' => 100, 'height' => 100]);
+
+        $driver = \Mockery::mock(DriverInterface::class, ['decodeImage' => $watermarkImage]);
+
+        $image = \Mockery::mock(ImageInterface::class);
+        $image->shouldReceive('driver')->andReturn($driver);
+        $image->shouldReceive('insert')
+            ->with($watermarkImage, 0, 0, 'center', 1)
+            ->twice()
+            ->andReturnSelf();
+
+        $this->manipulator->setWatermarks(\Mockery::mock(FilesystemOperator::class, [
+            'fileExists' => true,
+            'read' => 'content',
+        ]));
+
+        $params = ['mark' => 'image.jpg', 'markpos' => 'center'];
+
+        $this->assertSame($image, $this->manipulator->setParams($params + ['markpad' => '10'])->run($image));
+        $this->assertSame($image, $this->manipulator->setParams($params + ['markx' => '10', 'marky' => '20'])->run($image));
+    }
+
     public function testGetAlpha()
     {
         $this->assertSame(100, $this->manipulator->setParams(['markalpha' => 'invalid'])->getAlpha());

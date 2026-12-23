@@ -106,6 +106,10 @@ class Watermark extends BaseManipulator
             $markx = $marky = $markpad;
         }
 
+        if ($markpos === 'center') {
+            $markx = $marky = null;
+        }
+
         $size = new Size();
         $size->setParams([
             'w' => $markw,
