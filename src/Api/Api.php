@@ -15,6 +15,7 @@ class Api implements ApiInterface
         'q', // quality
         'fm', // format
         's', // signature
+        'interlace', // progressive / interlaced encoding
     ];
 
     /**

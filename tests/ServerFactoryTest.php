@@ -22,6 +22,22 @@ class ServerFactoryTest extends TestCase
         $this->assertInstanceOf(ServerFactory::class, new ServerFactory());
     }
 
+    public function testInterlaceParamReachesTheEncoder()
+    {
+        $server = ServerFactory::create([
+            'source' => \Mockery::mock(FilesystemOperator::class),
+            'cache' => \Mockery::mock(FilesystemOperator::class),
+        ]);
+        $source = file_get_contents(__DIR__ . '/../docs/source-images/logo.png');
+
+        $plain = $server->getApi()->run($source, $server->getAllParams(['w' => '50']));
+        $interlaced = $server->getApi()->run($source, $server->getAllParams(['w' => '50', 'interlace' => '1']));
+
+        // Byte 28 of a PNG is the interlace method of the IHDR chunk.
+        $this->assertSame(0, ord($plain[28]));
+        $this->assertSame(1, ord($interlaced[28]));
+    }
+
     public function testGetServer()
     {
         $server = new ServerFactory([
