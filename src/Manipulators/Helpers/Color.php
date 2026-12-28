@@ -62,13 +62,13 @@ class Color
             }
 
             if (preg_match(self::SHORT_RGB, $value)) {
-                $rgba = $this->parseHex($value . $value);
+                $rgba = $this->parseHex($this->expandShorthand($value));
                 $alpha = 1;
                 break;
             }
 
             if (preg_match(self::SHORT_ARGB, $value)) {
-                $rgba = $this->parseHex(substr($value, 1) . substr($value, 1));
+                $rgba = $this->parseHex($this->expandShorthand(substr($value, 1)));
                 $alpha = (float) substr($value, 0, 1) / 10;
                 break;
             }
@@ -93,6 +93,18 @@ class Color
         $this->green = $rgba[1];
         $this->blue = $rgba[2];
         $this->alpha = $alpha;
+    }
+
+    /**
+     * Expand a shorthand hex code by doubling every digit (e.g. f00 to ff0000).
+     *
+     * @param string $hex The shorthand hex value.
+     *
+     * @return string The expanded hex value.
+     */
+    protected function expandShorthand(string $hex): string
+    {
+        return implode('', array_map(fn(string $digit): string => $digit . $digit, str_split($hex)));
     }
 
     /**
