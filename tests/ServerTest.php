@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace League\Glide;
 
+use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemOperator;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\UnableToCheckFileExistence;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToWriteFile;
+use League\Glide\Api\Api;
 use League\Glide\Api\ApiInterface;
+use League\Glide\Api\Encoder;
 use League\Glide\Filesystem\FileNotFoundException;
 use League\Glide\Filesystem\FilesystemException;
 use League\Glide\Responses\ResponseFactoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -118,6 +123,34 @@ class ServerTest extends TestCase
     public function testGetSourcePathWithEncodedEntities(): void
     {
         $this->assertEquals('an image.jpg', $this->server->getSourcePath('an%20image.jpg'));
+    }
+
+    #[DataProvider('invalidSourcePathProvider')]
+    public function testGetSourcePathRejectsTraversal(string $path): void
+    {
+        $this->expectException(FileNotFoundException::class);
+        $this->expectExceptionMessage('Image path contains invalid directory traversal.');
+
+        $this->server->getSourcePath($path);
+    }
+
+    /**
+     * @return array<array<string>>
+     */
+    public static function invalidSourcePathProvider(): array
+    {
+        return [
+            ['images/../private.jpg'],
+            ['images/../../private.jpg'],
+            ['images/%2e%2e/private.jpg'],
+            ['images%2f..%2fprivate.jpg'],
+            ['images\\..\\private.jpg'],
+        ];
+    }
+
+    public function testGetSourcePathAllowsDotsInFilename(): void
+    {
+        $this->assertEquals('images/foo..bar.jpg', $this->server->getSourcePath('images/foo..bar.jpg'));
     }
 
     public function testSourceFileExists(): void
@@ -306,6 +339,115 @@ class ServerTest extends TestCase
     {
         $this->server->setCacheWithFileExtensions(true);
         $this->assertEquals('image.jpg/58b79a7735b61b0d.jpg', $this->server->getCachePath('image.jpg', ['fm' => 'pjpg']));
+    }
+
+    #[DataProvider('invalidCacheFormatProvider')]
+    public function testGetCachePathRejectsInvalidFormatWithExtension(string $format): void
+    {
+        $this->server->setCacheWithFileExtensions(true);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid format provided');
+
+        $this->server->getCachePath('image.jpg', ['fm' => $format]);
+    }
+
+    /**
+     * @return array<array<string>>
+     */
+    public static function invalidCacheFormatProvider(): array
+    {
+        return [
+            ['/../../exports/private.csv'],
+            ['../private.csv'],
+            ['gif/../../private.csv'],
+            ['gif\\..\\..\\private.csv'],
+            ['invalid'],
+        ];
+    }
+
+    public function testGetCachePathNormalizesUppercaseFormat(): void
+    {
+        $this->server->setCacheWithFileExtensions(true);
+
+        $this->assertMatchesRegularExpression(
+            '#^image\.jpg/[a-f0-9]{16}\.png$#',
+            $this->server->getCachePath('image.jpg', ['fm' => 'PNG']),
+        );
+    }
+
+    public function testGetCachePathOmitsUnsupportedSourceExtension(): void
+    {
+        $this->server->setCacheWithFileExtensions(true);
+
+        $this->assertMatchesRegularExpression(
+            '#^image\.bmp/[a-f0-9]{16}$#',
+            $this->server->getCachePath('image.bmp', []),
+        );
+    }
+
+    public function testGetCachePathUsesConfiguredEncoderSupportedFormats(): void
+    {
+        $encoder = new class extends Encoder {
+            public static function supportedFormats(): array
+            {
+                return parent::supportedFormats() + ['bmp' => 'image/bmp'];
+            }
+        };
+        $api = \Mockery::mock(Api::class, function ($mock) use ($encoder) {
+            $mock->shouldReceive('getEncoder')->andReturn($encoder);
+            $mock->shouldReceive('getApiParams')->andReturn(['fm', 'p', 'q', 's']);
+        });
+        $this->server->setApi($api);
+        $this->server->setCacheWithFileExtensions(true);
+
+        $this->assertMatchesRegularExpression(
+            '#^image\.bmp/[a-f0-9]{16}\.bmp$#',
+            $this->server->getCachePath('image.bmp', []),
+        );
+    }
+
+    public function testMakeImageDoesNotCheckCacheForInvalidFormat(): void
+    {
+        $this->server->setCacheWithFileExtensions(true);
+        $this->server->setCache(\Mockery::mock(FilesystemOperator::class, function ($mock) {
+            $mock->shouldNotReceive('fileExists');
+        }));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid format provided');
+
+        $this->server->makeImage('image.jpg', ['fm' => '/../../exports/private.csv']);
+    }
+
+    public function testMakeImageCannotReadSiblingFileWithMaliciousFormat(): void
+    {
+        $root = sys_get_temp_dir() . '/glide-cache-traversal-' . bin2hex(random_bytes(8));
+        mkdir($root . '/exports', 0777, true);
+        file_put_contents($root . '/exports/private.csv', 'SECRET');
+
+        try {
+            $filesystem = new Filesystem(new LocalFilesystemAdapter($root));
+            $server = new Server(
+                $filesystem,
+                $filesystem,
+                \Mockery::mock(ApiInterface::class, function ($mock) {
+                    $mock->shouldReceive('getApiParams')->andReturn(['p', 'q', 'fm', 's', 'w']);
+                }),
+            );
+            $server->setSourcePathPrefix('uploads');
+            $server->setCachePathPrefix('cache');
+            $server->setCacheWithFileExtensions(true);
+
+            $this->expectException(\InvalidArgumentException::class);
+            $this->expectExceptionMessage('Invalid format provided');
+
+            $server->makeImage('image.jpg', ['fm' => '/../../../exports/private.csv']);
+        } finally {
+            @unlink($root . '/exports/private.csv');
+            @rmdir($root . '/exports');
+            @rmdir($root);
+        }
     }
 
     public function testGetCachePathWithExtensionAndFmFromDefaults(): void
