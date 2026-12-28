@@ -206,8 +206,19 @@ class Watermark extends BaseManipulator
     {
         $fitMethods = [
             'contain',
+            'fill',
             'max',
             'stretch',
+            'cover',
+            'cover-top-left',
+            'cover-top',
+            'cover-top-right',
+            'cover-left',
+            'cover-center',
+            'cover-right',
+            'cover-bottom-left',
+            'cover-bottom',
+            'cover-bottom-right',
             'crop',
             'crop-top-left',
             'crop-top',
@@ -223,6 +234,15 @@ class Watermark extends BaseManipulator
         $markfit = $this->getParam('markfit');
 
         if (in_array($markfit, $fitMethods, true)) {
+            return $markfit;
+        }
+
+        // Crop based on a focal point, with an optional zoom.
+        if (
+            is_string($markfit)
+            && preg_match('/^crop-\d{1,3}-\d{1,3}(?:-(\d{1,3}(?:\.\d+)?))?$/D', $markfit, $matches)
+            && (!isset($matches[1]) || (float) $matches[1] > 0)
+        ) {
             return $markfit;
         }
 
