@@ -6,7 +6,9 @@ namespace League\Glide;
 
 use League\Flysystem\FilesystemException as FilesystemV2Exception;
 use League\Flysystem\FilesystemOperator;
+use League\Glide\Api\Api;
 use League\Glide\Api\ApiInterface;
+use League\Glide\Api\Encoder;
 use League\Glide\Filesystem\FileNotFoundException;
 use League\Glide\Filesystem\FilesystemException;
 use League\Glide\Responses\ResponseFactoryInterface;
@@ -123,6 +125,70 @@ class Server
     }
 
     /**
+     * Check whether a path contains a parent directory traversal segment.
+     */
+    private function hasPathTraversal(string $path): bool
+    {
+        foreach (explode('/', str_replace('\\', '/', $path)) as $segment) {
+            if ($segment === '..') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Get the supported formats from the configured encoder.
+     *
+     * @return array<string, string>
+     */
+    private function getSupportedFormats(): array
+    {
+        if ($this->api instanceof Api) {
+            $encoder = $this->api->getEncoder();
+
+            return $encoder::supportedFormats();
+        }
+
+        return Encoder::supportedFormats();
+    }
+
+    /**
+     * Resolve the cache file extension from the format parameter or source path.
+     *
+     * @param array<string, mixed> $params Image manipulation params.
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function getCacheExtension(string $path, array $params): string
+    {
+        $supportedFormats = $this->getSupportedFormats();
+
+        if (array_key_exists('fm', $params) && $params['fm'] !== null && $params['fm'] !== '') {
+            $format = $params['fm'];
+
+            if (!is_scalar($format)) {
+                throw new \InvalidArgumentException('Invalid format provided.');
+            }
+
+            $format = strtolower((string) $format);
+            if (!array_key_exists($format, $supportedFormats)) {
+                throw new \InvalidArgumentException("Invalid format provided: {$format}");
+            }
+
+            return $format === 'pjpg' ? 'jpg' : $format;
+        }
+
+        $extension = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+        if ($extension === '' || !array_key_exists($extension, $supportedFormats)) {
+            return '';
+        }
+
+        return $extension === 'pjpg' ? 'jpg' : $extension;
+    }
+
+    /**
      * Set source file system.
      *
      * @param FilesystemOperator $source Source file system.
@@ -189,7 +255,12 @@ class Server
             $path = $this->sourcePathPrefix . '/' . $path;
         }
 
-        return rawurldecode($path);
+        $path = rawurldecode($path);
+        if ($this->hasPathTraversal($path)) {
+            throw new FileNotFoundException('Image path contains invalid directory traversal.');
+        }
+
+        return $path;
     }
 
     /**
@@ -400,9 +471,14 @@ class Server
         }
 
         if ($this->cacheWithFileExtensions) {
-            $ext = $params['fm'] ?? pathinfo($path, PATHINFO_EXTENSION);
-            $ext = $ext === 'pjpg' ? 'jpg' : $ext;
-            $cachedPath .= '.' . $ext;
+            $ext = $this->getCacheExtension($path, $params);
+            if ($ext !== '') {
+                $cachedPath .= '.' . $ext;
+            }
+        }
+
+        if ($this->hasPathTraversal($cachedPath)) {
+            throw new \InvalidArgumentException('Invalid cache path.');
         }
 
         return $cachedPath;
