@@ -86,6 +86,9 @@ class SizeTest extends TestCase
         $this->assertSame('cover', $this->manipulator->setParams(['fit' => 'crop-center'])->getFit());
         $this->assertSame('crop', $this->manipulator->setParams(['fit' => 'crop-25-75'])->getFit());
         $this->assertSame('contain', $this->manipulator->setParams(['fit' => 'invalid'])->getFit());
+        $this->assertSame('contain', $this->manipulator->setParams(['fit' => 'crop-bottom-righ'])->getFit());
+        $this->assertSame('contain', $this->manipulator->setParams(['fit' => 'crop-top-left-top'])->getFit());
+        $this->assertSame('contain', $this->manipulator->setParams(['fit' => 'cover-left-right'])->getFit());
     }
 
     public function testGetCrop(): void
@@ -340,6 +343,24 @@ class SizeTest extends TestCase
         $this->assertInstanceOf(
             ImageInterface::class,
             $this->manipulator->setParams(['w' => 50, 'h' => 50, 'fit' => 'crop-bottom-right'])->run($image),
+        );
+    }
+
+    public function testRunWithInvalidCoverPositionFallsBackToContain(): void
+    {
+        $image = \Mockery::mock(ImageInterface::class, function ($mock) {
+            $mock->shouldReceive('width')->andReturn(100);
+            $mock->shouldReceive('height')->andReturn(100);
+            $mock->shouldReceive('scale')->with(50, 50)->andReturn($mock)->twice();
+        });
+
+        $this->assertInstanceOf(
+            ImageInterface::class,
+            $this->manipulator->setParams(['w' => 50, 'h' => 50, 'fit' => 'crop-bottom-righ'])->run($image),
+        );
+        $this->assertInstanceOf(
+            ImageInterface::class,
+            $this->manipulator->setParams(['w' => 50, 'h' => 50, 'fit' => 'crop-top-left-top'])->run($image),
         );
     }
 
