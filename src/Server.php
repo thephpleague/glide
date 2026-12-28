@@ -618,7 +618,7 @@ class Server
             header('Content-Type:' . $this->cache->mimeType($path));
             header('Content-Length:' . $this->cache->fileSize($path));
             header('Cache-Control:max-age=31536000, public');
-            header('Expires:' . date_create('+1 years')->format('D, d M Y H:i:s') . ' GMT');
+            header('Expires:' . gmdate('D, d M Y H:i:s', strtotime('+1 year')) . ' GMT');
 
             $stream = $this->cache->readStream($path);
 
