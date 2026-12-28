@@ -116,7 +116,7 @@ class Border extends BaseManipulator
 
         if (
             !is_numeric($dpr)
-            || $dpr < 0
+            || $dpr <= 0
             || $dpr > 8
         ) {
             return 1.0;

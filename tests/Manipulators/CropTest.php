@@ -53,6 +53,8 @@ class CropTest extends TestCase
         $this->assertSame(null, $this->manipulator->setParams(['crop' => ',1,1,1'])->getCoordinates($this->image));
         $this->assertSame(null, $this->manipulator->setParams(['crop' => '-1,1,1,1'])->getCoordinates($this->image));
         $this->assertSame(null, $this->manipulator->setParams(['crop' => '1,1,101,1'])->getCoordinates($this->image));
+        $this->assertSame(null, $this->manipulator->setParams(['crop' => '0.5,1,1,1'])->getCoordinates($this->image));
+        $this->assertSame(null, $this->manipulator->setParams(['crop' => '1,0.5,1,1'])->getCoordinates($this->image));
         $this->assertSame(null, $this->manipulator->setParams(['crop' => '1,1,1,101'])->getCoordinates($this->image));
         $this->assertSame(null, $this->manipulator->setParams(['crop' => 'a'])->getCoordinates($this->image));
         $this->assertSame(null, $this->manipulator->setParams(['crop' => ''])->getCoordinates($this->image));

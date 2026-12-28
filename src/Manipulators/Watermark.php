@@ -194,7 +194,7 @@ class Watermark extends BaseManipulator
             return 1.0;
         }
 
-        if ($dpr < 0 || $dpr > 8) {
+        if ($dpr <= 0 || $dpr > 8) {
             return 1.0;
         }
 

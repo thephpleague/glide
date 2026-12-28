@@ -136,7 +136,7 @@ class Size extends BaseManipulator
             return 1.0;
         }
 
-        if ($dpr < 0 || $dpr > 8) {
+        if ($dpr <= 0 || $dpr > 8) {
             return 1.0;
         }
 
@@ -209,8 +209,8 @@ class Size extends BaseManipulator
         $height = $height * $dpr;
 
         return [
-            (int) round($width),
-            (int) round($height),
+            max(1, (int) round($width)),
+            max(1, (int) round($height)),
         ];
     }
 
@@ -230,6 +230,10 @@ class Size extends BaseManipulator
             if ($imageSize > $this->maxImageSize) {
                 $width = $width / sqrt($imageSize / $this->maxImageSize);
                 $height = $height / sqrt($imageSize / $this->maxImageSize);
+
+                // Keep at least one pixel per side without exceeding the maximum on the other side.
+                $width = max(1, min($width, $this->maxImageSize));
+                $height = max(1, min($height, $this->maxImageSize));
             }
         }
 
@@ -481,7 +485,7 @@ class Size extends BaseManipulator
         if (preg_match('/^crop-([\d]{1,3})-([\d]{1,3})(?:-([\d]{1,3}(?:\.\d+)?))*$/', $fit, $matches)) {
             $matches[3] = $matches[3] ?? 1;
 
-            if ($matches[1] > 100 || $matches[2] > 100 || $matches[3] > 100) {
+            if ($matches[1] > 100 || $matches[2] > 100 || $matches[3] > 100 || $matches[3] <= 0) {
                 return [50, 50, 1.0];
             }
 
