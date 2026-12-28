@@ -158,6 +158,44 @@ class WatermarkTest extends TestCase
         $this->assertNull($this->manipulator->setParams(['mark' => 'image.jpg'])->getImage($image));
     }
 
+    #[DataProvider('traversalMarkProvider')]
+    public function testGetImageRejectsPathTraversal(string $mark): void
+    {
+        $this->manipulator->getWatermarks()->shouldNotReceive('fileExists');
+        $this->manipulator->setWatermarksPathPrefix('watermarks');
+
+        $image = \Mockery::mock(ImageInterface::class);
+
+        $this->assertNull($this->manipulator->setParams(['mark' => $mark])->getImage($image));
+    }
+
+    /**
+     * @return array<array<string>>
+     */
+    public static function traversalMarkProvider(): array
+    {
+        return [
+            ['../private.jpg'],
+            ['images/../../private.jpg'],
+            ['images/%2e%2e/private.jpg'],
+            ['images%2f..%2fprivate.jpg'],
+            ['images\\..\\private.jpg'],
+        ];
+    }
+
+    public function testGetImageAllowsDotsInFilename(): void
+    {
+        $this->manipulator->getWatermarks()
+            ->shouldReceive('fileExists')
+                ->with('logo..png')
+                ->andReturn(false)
+                ->once();
+
+        $image = \Mockery::mock(ImageInterface::class);
+
+        $this->assertNull($this->manipulator->setParams(['mark' => 'logo..png'])->getImage($image));
+    }
+
     public function testGetDimension()
     {
         $image = \Mockery::mock(ImageInterface::class);
