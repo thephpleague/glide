@@ -118,6 +118,20 @@ class Watermark extends BaseManipulator
     }
 
     /**
+     * Check whether a path contains a parent directory traversal segment.
+     */
+    private function hasPathTraversal(string $path): bool
+    {
+        foreach (explode('/', str_replace('\\', '/', $path)) as $segment) {
+            if ('..' === $segment) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the watermark image.
      *
      * @param ImageInterface $image The source image.
@@ -133,6 +147,10 @@ class Watermark extends BaseManipulator
         $path = (string) $this->getParam('mark');
 
         if ('' === $path) {
+            return null;
+        }
+
+        if ($this->hasPathTraversal(rawurldecode($path))) {
             return null;
         }
 
