@@ -32,6 +32,11 @@ class Background extends BaseManipulator
 
         $color = (new Color($bg))->formatted();
 
+        // The new image below has a single frame, so animations are filled frame by frame.
+        if ($image->isAnimated()) {
+            return $image->fillTransparentAreas($color);
+        }
+
         return $image->driver()->createImage($image->width(), $image->height())
             ->fill($color)
             ->insert($image, 0, 0, 'top-left')
