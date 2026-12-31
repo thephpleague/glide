@@ -71,17 +71,26 @@ class UrlBuilder
      */
     public function getUrl(string $path, array $params = []): string
     {
-        $parts = parse_url($this->baseUrl . '/' . trim($path, '/'));
+        $parts = parse_url($this->baseUrl);
 
         if ($parts === false) {
             throw new \InvalidArgumentException('Not a valid path.');
         }
 
-        /** @phpstan-ignore offsetAccess.notFound */
-        $parts['path'] = '/' . trim($parts['path'], '/');
+        $basePath = trim($parts['path'] ?? '', '/');
+        $path = trim($path, '/');
+
+        // The path is a file path, not a URL, so characters such as spaces, `#` and `?`
+        // in file names must be encoded rather than treated as URL syntax. The signature
+        // is generated for the decoded path, which is what request handlers validate.
+        $decodedPath = '/' . ($basePath !== '' ? $basePath . '/' : '') . $path;
+        $encodedPath = '/' . ($basePath !== '' ? $basePath . '/' : '')
+            . implode('/', array_map('rawurlencode', explode('/', $path)));
+
+        $parts['path'] = $encodedPath;
 
         if ($this->signature) {
-            $params = $this->signature->addSignature($parts['path'], $params);
+            $params = $this->signature->addSignature($decodedPath, $params);
         }
 
         return $this->buildUrl($parts, $params);
@@ -101,10 +110,22 @@ class UrlBuilder
 
         if (isset($parts['host'])) {
             if ($this->isRelativeDomain) {
-                $url .= '//' . $parts['host'];
+                $url .= '//';
             } else {
-                $url .= $parts['scheme'] . '://' . $parts['host'];
+                $url .= $parts['scheme'] . '://';
             }
+
+            if (isset($parts['user'])) {
+                $url .= $parts['user'];
+
+                if (isset($parts['pass'])) {
+                    $url .= ':' . $parts['pass'];
+                }
+
+                $url .= '@';
+            }
+
+            $url .= $parts['host'];
 
             if (isset($parts['port'])) {
                 $url .= ':' . $parts['port'];

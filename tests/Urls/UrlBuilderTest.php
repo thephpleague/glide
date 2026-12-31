@@ -72,6 +72,49 @@ class UrlBuilderTest extends TestCase
         );
     }
 
+    public function testGetUrlWithSpecialCharactersInPath()
+    {
+        $urlBuilder = new UrlBuilder('http://example.com');
+
+        $this->assertEquals(
+            'http://example.com/Se%23ection_188.png?w=100',
+            $urlBuilder->getUrl('Se#ection_188.png', ['w' => '100']),
+        );
+
+        $this->assertEquals(
+            'http://example.com/my%20image%3F.jpg?w=100',
+            $urlBuilder->getUrl('my image?.jpg', ['w' => '100']),
+        );
+
+        $this->assertEquals(
+            'http://example.com/dir/sub%20image.png?w=100',
+            $urlBuilder->getUrl('dir/sub image.png', ['w' => '100']),
+        );
+    }
+
+    public function testGetUrlWithSpecialCharactersInPathAndToken()
+    {
+        $urlBuilder = new UrlBuilder('http://example.com', new Signature('example-sign-key'));
+
+        // The signature is for the decoded path, as validated by request handlers
+        $signature = (new Signature('example-sign-key'))->generateSignature('/my image.jpg', ['w' => '100']);
+
+        $this->assertEquals(
+            'http://example.com/my%20image.jpg?w=100&s=' . $signature,
+            $urlBuilder->getUrl('my image.jpg', ['w' => '100']),
+        );
+    }
+
+    public function testGetUrlWithUserInfoInBaseUrl()
+    {
+        $urlBuilder = new UrlBuilder('http://user:pass@example.com:8000/img');
+
+        $this->assertEquals(
+            'http://user:pass@example.com:8000/img/image.jpg?w=100',
+            $urlBuilder->getUrl('image.jpg', ['w' => '100']),
+        );
+    }
+
     public function testGetInvalidUrl()
     {
         $this->expectException(\InvalidArgumentException::class);
